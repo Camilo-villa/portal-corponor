@@ -1,0 +1,782 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial y Gráficas - CORPONOR{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <small class="text-primary fw-bold text-uppercase" style="font-size: 0.75rem;">ANÁLISIS HISTÓRICO</small>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: var(--corponor-blue-dark);">Historial y gráficas</h2>
+            <p class="text-muted mb-0">Explore la evolución temporal de las variables hidrometeorológicas y la calidad del dato.</p>
+        </div>
+        <button id="btnDownloadChart" class="btn btn-outline-primary btn-sm">
+            <i class="fa-solid fa-image me-1"></i> Descargar gráfica (PNG)
+        </button>
+    </div>
+</div>
+
+<!-- Formulario de Parámetros de Consulta (Mockup 3) -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white">
+    <div class="card-body p-4">
+        <h6 class="fw-bold mb-3" style="color: var(--corponor-blue-dark);"><i class="fa-solid fa-sliders me-2 text-primary"></i>Parámetros de consulta</h6>
+        <form method="GET" action="" id="formConsulta" class="row g-3 align-items-end">
+            <!-- Estación -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label text-muted small fw-semibold mb-1">Estación</label>
+                <select name="estacion" class="form-select form-select-sm" id="selectEstacion">
+                    {% for est in estaciones %}
+                    <option value="{{ est.id_estacion }}" {% if est.id_estacion == estacion.id_estacion %}selected{% endif %}>
+                        {{ est.nombre_estacion }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Variable -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label text-muted small fw-semibold mb-1">Variable</label>
+                <select name="variable" class="form-select form-select-sm" id="selectVariable">
+                    <option value="nivel_m" {% if variable == 'nivel_m' %}selected{% endif %}>Nivel del agua (m)</option>
+                    <option value="caudal_ls" {% if variable == 'caudal_ls' %}selected{% endif %}>Caudal (l/s)</option>
+                    <option value="temperatura_c" {% if variable == 'temperatura_c' %}selected{% endif %}>Temperatura (°C)</option>
+                    <option value="precipitacion_mm" {% if variable == 'precipitacion_mm' %}selected{% endif %}>Precipitación (mm / 10 min)</option>
+                    <option value="humedad_pct" {% if variable == 'humedad_pct' %}selected{% endif %}>Humedad relativa (%)</option>
+                </select>
+            </div>
+
+            <!-- Periodo -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label text-muted small fw-semibold mb-1">Período</label>
+                <select name="periodo" class="form-select form-select-sm" id="selectPeriodo">
+                    <option value="hoy" {% if periodo == 'hoy' %}selected{% endif %}>Último día (Hoy)</option>
+                    <option value="ayer" {% if periodo == 'ayer' %}selected{% endif %}>Día anterior (Ayer)</option>
+                    <option value="7_dias" {% if periodo == '7_dias' %}selected{% endif %}>Últimos 7 días</option>
+                    <option value="30_dias" {% if periodo == '30_dias' %}selected{% endif %}>Últimos 30 días</option>
+                    <option value="personalizado" {% if periodo == 'personalizado' %}selected{% endif %}>Rango personalizado</option>
+                </select>
+            </div>
+
+            <!-- Resolución Temporal -->
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label class="form-label text-muted small fw-semibold mb-1">Resolución</label>
+                <select name="resolucion" class="form-select form-select-sm" id="selectResolucion">
+                    <option value="10min" {% if resolucion == '10min' %}selected{% endif %}>10 minutos</option>
+                    <option value="horaria" {% if resolucion == 'horaria' %}selected{% endif %}>Horaria</option>
+                    <option value="diaria" {% if resolucion == 'diaria' %}selected{% endif %}>Diaria</option>
+                </select>
+            </div>
+
+            <!-- Botón Consultar -->
+            <div class="col-12 col-sm-6 col-lg-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+
+            <!-- Campos de fecha para rango personalizado -->
+            <div class="col-12 row g-2 mt-1 {% if periodo != 'personalizado' %}d-none{% endif %}" id="rangoPersonalizadoRow">
+                <div class="col-md-3">
+                    <label class="form-label text-muted small mb-0">Fecha Inicial</label>
+                    <input type="date" name="fecha_inicio" class="form-control form-control-sm" value="{{ fecha_inicio_val }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small mb-0">Fecha Final</label>
+                    <input type="date" name="fecha_fin" class="form-control form-control-sm" value="{{ fecha_fin_val }}">
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tarjeta de la Gráfica Interactiva con Chart.js (Fiel a Mockup 3 y Diseño Aprobado) -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white overflow-hidden">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">
+                {% if periodo == 'hoy' %}Registros de hoy{% else %}Registros del período{% endif %}
+            </h5>
+            <small class="text-muted">
+                {% if periodo == 'hoy' %}Desde las 12:01 a. m. · Hora local de Colombia (UTC-5){% else %}Estación {{ estacion.nombre_estacion }} · {{ periodo|title }}{% endif %}
+            </small>
+        </div>
+        <div class="text-end">
+            <span class="text-muted small fw-semibold d-block">Unidad: {{ var_info.unidad_texto|default:var_info.unidad }}</span>
+        </div>
+    </div>
+    <div class="card-body p-4 position-relative">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-3" style="font-size: 0.85rem;">
+                <span class="d-flex align-items-center text-secondary fw-semibold">
+                    <span style="display:inline-block; width: 18px; height: 3px; background: #0284c7; border-radius: 2px;" class="me-2"></span> Dato observado
+                </span>
+                <span class="d-flex align-items-center text-secondary fw-semibold">
+                    <span style="display:inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25);" class="me-2"></span> Registro sospechoso
+                </span>
+            </div>
+            <div>
+                <span class="badge bg-light text-primary border px-2 py-1" style="font-size: 0.75rem;">
+                    {{ estacion.nombre_estacion }} · {{ var_info.nombre }}
+                </span>
+            </div>
+        </div>
+
+        <div style="height: 380px; width: 100%;">
+            <canvas id="chartCanvas"></canvas>
+        </div>
+
+        <div class="mt-3 text-center text-muted" style="font-size: 0.78rem;">
+            <i class="fa-solid fa-circle-info text-primary me-1"></i> Los vacíos en la serie corresponden a datos faltantes y no se representan como cero. Los puntos rojos requieren revisión.
+        </div>
+    </div>
+</div>
+
+<!-- Resumen del Período (Estadísticas excluyendo sospechosos) -->
+<h5 class="fw-bold mb-3" style="color: var(--corponor-blue-dark);">Resumen del período</h5>
+<div class="row g-3 mb-4">
+    <!-- Valor Máximo -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card border-top border-4 border-primary h-100">
+            <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.72rem;">Valor máximo</small>
+            <h3 class="fw-bold my-1" style="color: var(--corponor-blue-dark);">{{ val_max }} <span class="fs-6 text-muted">{{ var_info.unidad }}</span></h3>
+            <small class="text-muted d-block">{{ fecha_max_str|default:"Período consultado" }}</small>
+        </div>
+    </div>
+
+    <!-- Valor Mínimo -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card border-top border-4 border-info h-100">
+            <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.72rem;">Valor mínimo</small>
+            <h3 class="fw-bold my-1" style="color: var(--corponor-blue-dark);">{{ val_min }} <span class="fs-6 text-muted">{{ var_info.unidad }}</span></h3>
+            <small class="text-muted d-block">{{ fecha_min_str|default:"Período consultado" }}</small>
+        </div>
+    </div>
+
+    <!-- Promedio -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card border-top border-4 border-success h-100">
+            <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.72rem;">Promedio</small>
+            <h3 class="fw-bold my-1" style="color: var(--corponor-blue-dark);">{{ val_prom }} <span class="fs-6 text-muted">{{ var_info.unidad }}</span></h3>
+            <small class="text-success fw-semibold"><i class="fa-solid fa-check me-1"></i>Excluye datos sospechosos</small>
+        </div>
+    </div>
+
+    <!-- Registros Evaluados -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card border-top border-4 border-secondary h-100">
+            <small class="text-muted text-uppercase fw-semibold" style="font-size: 0.72rem;">Registros evaluados</small>
+            <h3 class="fw-bold my-1" style="color: var(--corponor-blue-dark);">{{ total_evaluados }}</h3>
+            <small class="text-muted d-block">{{ total_validos }} válidos disponibles</small>
+        </div>
+    </div>
+</div>
+
+<!-- Tablero Semanal Comparativo (Semana Actual vs. Semana Anterior) - Requerimiento Usuario -->
+<div class="card border-0 shadow-lg rounded-3 mb-4 overflow-hidden" style="background: #0c1427; border: 1px solid #1e293b;">
+    <div class="card-header border-bottom border-secondary border-opacity-25 py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: rgba(255,255,255,0.02);">
+        <div class="d-flex align-items-center gap-2">
+            <div class="rounded-2 p-2 d-flex align-items-center justify-content-center" style="background: rgba(14, 165, 233, 0.15);">
+                <i class="fa-solid fa-chart-column" style="color: #38bdf8; font-size: 1.1rem;"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold mb-0 text-white" style="letter-spacing: -0.2px;">Tablero Semanal Comparativo</h5>
+                <small class="text-secondary" style="font-size: 0.8rem;">
+                    Comportamiento diario (Lunes a Domingo) · <span id="tableroSemanalSubtitulo">{{ estacion.nombre_estacion }} · {{ var_info.nombre }} ({{ var_info.unidad }})</span>
+                </small>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge border text-light px-3 py-2 rounded-pill" style="background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15) !important; font-size: 0.75rem;">
+                <i class="fa-solid fa-arrows-rotate me-1 text-info"></i> Datos sincronizados en vivo
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-4 position-relative">
+        <!-- Canvas de la Gráfica Semanal Comparativa -->
+        <div style="height: 320px; width: 100%;">
+            <canvas id="tableroSemanalCanvas"></canvas>
+        </div>
+
+        <!-- Barra Inferior de Leyenda y KPI (Fiel a la Imagen de Referencia) -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3 pt-3 border-top border-secondary border-opacity-25">
+            <!-- Indicador Izquierdo (Barra azul / Línea discontinua naranja) -->
+            <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="display:inline-block; width: 18px; height: 10px; background: #00b4d8; border-radius: 2px;"></span>
+                    <span class="text-light small fw-semibold">Semana Actual</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span style="display:inline-block; width: 24px; height: 0; border-top: 3px dashed #f97316;"></span>
+                    <span class="text-light small fw-semibold">Semana Anterior</span>
+                </div>
+            </div>
+
+            <!-- Indicador Central (Cuadros de Serie) -->
+            <div class="d-flex align-items-center gap-3 px-3 py-2 rounded-2" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="display:inline-block; width: 10px; height: 10px; background: #00b4d8; border-radius: 2px;"></span>
+                    <span class="text-light small">Semana Actual</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span style="display:inline-block; width: 10px; height: 10px; background: #a855f7; border-radius: 2px;"></span>
+                    <span class="text-light small">Semana Anterior</span>
+                </div>
+            </div>
+
+            <!-- Tarjeta KPI Derecha: Total acumulado -->
+            <div class="px-3 py-2 rounded-2 text-center" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); min-width: 170px;">
+                <span class="d-block text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">Total acumulado</span>
+                <span class="d-block fw-bold fs-5" id="tableroSemanalVariacion" style="color: {{ tablero_semanal.color_variacion }};">
+                    {{ tablero_semanal.signo_variacion }}{{ tablero_semanal.porcentaje_variacion }}%
+                </span>
+                <small class="d-block text-secondary" id="tableroSemanalTextoVariacion" style="font-size: 0.72rem;">
+                    de {{ tablero_semanal.tipo_variacion }} esta semana
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Indicadores de Calidad de Datos (Completitud, Disponibilidad, Consistencia, Confiabilidad) -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-white p-3">
+    <div class="row text-center g-2">
+        <div class="col-6 col-md-3">
+            <div class="position-relative d-inline-block">
+                <div class="rounded-circle d-flex align-items-center justify-content-center border border-3 border-warning mx-auto" style="width: 58px; height: 58px; background: #fefce8;">
+                    <span class="fw-bold text-dark" style="font-size: 0.85rem;">98 %</span>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-1 fw-semibold" style="font-size: 0.72rem;">Completitud</small>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="position-relative d-inline-block">
+                <div class="rounded-circle d-flex align-items-center justify-content-center border border-3 border-info mx-auto" style="width: 58px; height: 58px; background: #f0fdfa;">
+                    <span class="fw-bold text-dark" style="font-size: 0.85rem;">95 %</span>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-1 fw-semibold" style="font-size: 0.72rem;">Disponibilidad</small>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="position-relative d-inline-block">
+                <div class="rounded-circle d-flex align-items-center justify-content-center border border-3 border-primary mx-auto" style="width: 58px; height: 58px; background: #f0f9ff;">
+                    <span class="fw-bold text-dark" style="font-size: 0.85rem;">94 %</span>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-1 fw-semibold" style="font-size: 0.72rem;">Consistencia</small>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="position-relative d-inline-block">
+                <div class="rounded-circle d-flex align-items-center justify-content-center border border-3 border-success mx-auto" style="width: 58px; height: 58px; background: #f0fdf4;">
+                    <span class="fw-bold text-dark" style="font-size: 0.85rem;">99 %</span>
+                </div>
+            </div>
+            <small class="text-muted d-block mt-1 fw-semibold" style="font-size: 0.72rem;">Confiabilidad</small>
+        </div>
+    </div>
+</div>
+
+<!-- Sección Calidad de los Datos (Mockup 3) -->
+<h5 class="fw-bold mb-3" style="color: var(--corponor-blue-dark);">Calidad de los datos</h5>
+<div class="row g-3 mb-4">
+    <div class="col">
+        <div class="metric-card text-center p-3">
+            <span class="d-block text-muted small fw-semibold">Total evaluados</span>
+            <h4 class="fw-bold mb-0 text-dark">{{ total_evaluados }}</h4>
+        </div>
+    </div>
+    <div class="col">
+        <div class="metric-card text-center p-3 border-success-subtle bg-success-subtle">
+            <span class="d-block text-success small fw-semibold">Datos válidos</span>
+            <h4 class="fw-bold mb-0 text-success">{{ total_validos }}</h4>
+        </div>
+    </div>
+    <div class="col">
+        <div class="metric-card text-center p-3 border-danger-subtle bg-danger-subtle">
+            <span class="d-block text-danger small fw-semibold">Sospechosos</span>
+            <h4 class="fw-bold mb-0 text-danger">{{ total_sospechosos }}</h4>
+        </div>
+    </div>
+    <div class="col">
+        <div class="metric-card text-center p-3">
+            <span class="d-block text-muted small fw-semibold">Datos faltantes</span>
+            <h4 class="fw-bold mb-0 text-secondary">{{ total_faltantes }}</h4>
+        </div>
+    </div>
+    <div class="col">
+        <div class="metric-card text-center p-3">
+            <span class="d-block text-muted small fw-semibold">% Sospechosos</span>
+            <h4 class="fw-bold mb-0 {% if porcentaje_sospechosos > 0 %}text-danger{% else %}text-success{% endif %}">
+                {{ porcentaje_sospechosos }}%
+            </h4>
+        </div>
+    </div>
+</div>
+
+<!-- Banner de Reglas de Validación Activas -->
+<div class="d-flex justify-content-between align-items-center bg-white p-3 rounded-3 border mb-4">
+    <div class="d-flex align-items-center gap-2">
+        <i class="fa-solid fa-circle-check text-success fs-5"></i>
+        <span class="fw-bold text-dark" style="font-size: 0.9rem;">Reglas de validación activas</span>
+        <small class="text-muted ms-2 d-none d-md-inline">(Filtro grueso regional, filtro fino por estación y detección de saltos bruscos)</small>
+    </div>
+    <span class="badge bg-success-subtle text-success border border-success px-3 py-2 rounded-pill">
+        <i class="fa-solid fa-shield-halved me-1"></i> Sistema activo
+    </span>
+</div>
+
+<!-- Tabla de Anomalías Detectadas (Mockup 3) -->
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+    <div class="card-header bg-white border-bottom py-3 px-4">
+        <h6 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">Anomalías detectadas</h6>
+        <small class="text-muted">Seleccione un registro para consultar el criterio aplicado y motivo de sospecha.</small>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-corponor table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Estación</th>
+                    <th>Variable</th>
+                    <th>Valor Detectado</th>
+                    <th>Fecha y Hora</th>
+                    <th>Criterio Aplicado</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in anomalias %}
+                <tr>
+                    <td class="fw-semibold">{{ a.id_medicion.id_estacion.nombre_estacion }}</td>
+                    <td>{{ a.variable|title }}</td>
+                    <td class="valor-sospechoso">{{ a.id_medicion.temperatura_c|default:a.id_medicion.nivel_m|default:"Revisar" }}</td>
+                    <td class="text-secondary">{{ a.fecha_hora|date:"d M Y, h:i a" }}</td>
+                    <td class="text-dark small">{{ a.motivo }}</td>
+                    <td>
+                        {% if a.id_medicion.estado_general == 'Inválido' %}
+                            <span class="badge bg-danger text-white fw-bold" style="font-size: 0.72rem; padding: 4px 8px; border-radius: 4px;"><i class="fa-solid fa-triangle-exclamation"></i> Inválido</span>
+                        {% else %}
+                            <span class="badge-calidad-sospechoso"><i class="fa-solid fa-triangle-exclamation"></i> Sospechoso</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        <i class="fa-solid fa-circle-check text-success me-1"></i> No se han detectado anomalías para el período y estación seleccionados.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Carga de datos pre-renderizados desde el servidor para visualización instantánea garantizada -->
+<script id="initialChartData" type="application/json">
+{{ chart_data_json|safe }}
+</script>
+
+<script id="initialTableroData" type="application/json">
+{{ tablero_semanal_json|safe }}
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Mostrar u ocultar rango personalizado según el select
+    const selectPeriodo = document.getElementById('selectPeriodo');
+    const rangoRow = document.getElementById('rangoPersonalizadoRow');
+    if (selectPeriodo && rangoRow) {
+        selectPeriodo.addEventListener('change', function() {
+            if (this.value === 'personalizado') {
+                rangoRow.classList.remove('d-none');
+            } else {
+                rangoRow.classList.add('d-none');
+            }
+        });
+    }
+
+    let chartInstance = null;
+    let tableroSemanalChartInstance = null;
+
+    // 2. Función constructora de la gráfica principal Chart.js (Fiel a Mockup 3 y Diseño de Calidad)
+    function renderMainChart(data) {
+        if (!data || !data.labels || data.labels.length === 0) return;
+        const canvas = document.getElementById('chartCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        // Crear gradiente suave azul cielo para el área bajo la curva (igual a Imagen 2)
+        const gradient = ctx.createLinearGradient(0, 0, 0, 360);
+        gradient.addColorStop(0, 'rgba(2, 132, 199, 0.18)');
+        gradient.addColorStop(0.7, 'rgba(2, 132, 199, 0.04)');
+        gradient.addColorStop(1, 'rgba(2, 132, 199, 0.00)');
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'Dato observado (' + data.unidad + ')',
+                        data: data.datos_observados,
+                        borderColor: '#0284c7',
+                        borderWidth: 2.8,
+                        backgroundColor: gradient,
+                        fill: 'origin',
+                        // Curvatura suave y continua exactamente como en el Mockup
+                        tension: 0.38,
+                        pointRadius: (data.labels && data.labels.length <= 24) ? 4 : 0,
+                        pointBackgroundColor: '#0284c7',
+                        pointHoverRadius: 6,
+                        pointHitRadius: 10,
+                        spanGaps: false
+                    },
+                    {
+                        label: 'Registro sospechoso',
+                        data: data.datos_sospechosos,
+                        borderColor: 'rgba(239, 68, 68, 0.28)',
+                        borderWidth: 8,
+                        backgroundColor: '#ef4444',
+                        pointBackgroundColor: '#ef4444',
+                        pointBorderColor: 'rgba(239, 68, 68, 0.28)',
+                        pointBorderWidth: 8,
+                        pointRadius: 6,
+                        pointHoverRadius: 9,
+                        pointHitRadius: 12,
+                        showLine: false,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 600,
+                    easing: 'easeOutQuart'
+                },
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                        padding: 10,
+                        cornerRadius: 6,
+                        callbacks: {
+                            label: function(context) {
+                                if (context.parsed.y !== null) {
+                                    if (context.datasetIndex === 1) {
+                                        return '⚠ Registro sospechoso: ' + context.parsed.y + ' ' + data.unidad;
+                                    }
+                                    return '✓ Dato observado: ' + context.parsed.y + ' ' + data.unidad;
+                                }
+                                return '⚪ Sin registro (Dato faltante)';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: '#f8fafc',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 11 },
+                            maxTicksLimit: 12,
+                            maxRotation: 0
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: '#f1f5f9',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 11 },
+                            padding: 8
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Plugin de Chart.js para dibujar los badges de datos sobre cada barra (Fiel a Imagen de Referencia)
+    const customBarBadgesPlugin = {
+        id: 'customBarBadges',
+        afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            chart.data.datasets.forEach((dataset, datasetIdx) => {
+                if (dataset.type === 'line') return; // Solo dibujar etiquetas en barras
+                const meta = chart.getDatasetMeta(datasetIdx);
+                if (!meta || !meta.data) return;
+
+                meta.data.forEach((bar, index) => {
+                    const val = dataset.data[index];
+                    if (val === null || val === undefined || isNaN(val)) return;
+
+                    let textVal;
+                    if (val >= 1000) {
+                        textVal = Math.round(val).toLocaleString('es-CO');
+                    } else if (val >= 10) {
+                        textVal = Number(val).toFixed(1);
+                    } else {
+                        textVal = Number(val).toFixed(2);
+                    }
+
+                    ctx.save();
+                    ctx.font = 'bold 9px Inter, system-ui, sans-serif';
+                    const textWidth = ctx.measureText(textVal).width;
+                    const padX = 5;
+                    const boxW = Math.max(textWidth + padX * 2, 28);
+                    const boxH = 15;
+                    const x = bar.x - boxW / 2;
+                    const y = Math.max(2, bar.y - boxH - 4);
+
+                    // Azul cyan para Semana Actual, Púrpura para Semana Anterior
+                    ctx.fillStyle = (datasetIdx === 0) ? '#00b4d8' : '#a855f7';
+
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(x, y, boxW, boxH, 3);
+                    } else {
+                        ctx.rect(x, y, boxW, boxH);
+                    }
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(textVal, bar.x, y + boxH / 2);
+                    ctx.restore();
+                });
+            });
+        }
+    };
+
+    // 3. Renderizado del Tablero Semanal Comparativo (Semana Actual vs. Semana Anterior)
+    function renderTableroSemanal(data) {
+        if (!data) return;
+        const canvas = document.getElementById('tableroSemanalCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        // Actualizar textos dinámicos del KPI y encabezado
+        const elSubtitulo = document.getElementById('tableroSemanalSubtitulo');
+        if (elSubtitulo && data.estacion_nombre && data.variable_nombre) {
+            elSubtitulo.innerText = `${data.estacion_nombre} · ${data.variable_nombre} (${data.unidad || ''})`;
+        }
+        const elVariacion = document.getElementById('tableroSemanalVariacion');
+        if (elVariacion && data.porcentaje_variacion !== undefined) {
+            elVariacion.innerText = `${data.signo_variacion || '+'}${data.porcentaje_variacion}%`;
+            elVariacion.style.color = data.color_variacion || '#4ade80';
+        }
+        const elTextoVar = document.getElementById('tableroSemanalTextoVariacion');
+        if (elTextoVar && data.tipo_variacion) {
+            elTextoVar.innerText = `de ${data.tipo_variacion} esta semana`;
+        }
+
+        if (tableroSemanalChartInstance) {
+            tableroSemanalChartInstance.destroy();
+        }
+
+        tableroSemanalChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.dias || ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+                datasets: [
+                    {
+                        type: 'bar',
+                        label: 'Semana Actual',
+                        data: data.semana_actual,
+                        backgroundColor: '#00b4d8',
+                        hoverBackgroundColor: '#38bdf8',
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.7,
+                        order: 2
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Semana Anterior',
+                        data: data.semana_anterior,
+                        backgroundColor: '#a855f7',
+                        hoverBackgroundColor: '#c084fc',
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        barPercentage: 0.65,
+                        categoryPercentage: 0.7,
+                        order: 3
+                    },
+                    {
+                        type: 'line',
+                        label: 'Semana Anterior',
+                        data: data.semana_anterior,
+                        borderColor: '#f97316',
+                        borderDash: [5, 5],
+                        borderWidth: 2,
+                        pointBackgroundColor: '#f97316',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        spanGaps: true,
+                        fill: false,
+                        tension: 0.35,
+                        order: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: {
+                        top: 28,
+                        bottom: 5,
+                        left: 5,
+                        right: 5
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false // Barra de leyenda inferior personalizada en HTML idéntica a la imagen
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        titleColor: '#ffffff',
+                        bodyColor: '#cbd5e1',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        padding: 10,
+                        callbacks: {
+                            label: function(context) {
+                                if (context.raw === null || context.raw === undefined) return null;
+                                const valStr = typeof context.raw === 'number' ? context.raw.toLocaleString('es-CO') : context.raw;
+                                return `${context.dataset.label}: ${valStr} ${data.unidad || ''}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#cbd5e1',
+                            font: {
+                                size: 11,
+                                weight: '500'
+                            }
+                        }
+                    },
+                    y: {
+                        grace: '10%',
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.08)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#64748b',
+                            font: {
+                                size: 10
+                            },
+                            callback: function(val) {
+                                return val >= 1000 ? val.toLocaleString('es-CO') : val;
+                            }
+                        }
+                    }
+                }
+            },
+            plugins: [customBarBadgesPlugin]
+        });
+    }
+
+    // Actualización silenciosa cada 10 min en vivo del Tablero Semanal
+    window.recargarTableroSemanalEnVivo = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const estId = urlParams.get('estacion') || '{{ estacion.id_estacion }}';
+        const varId = urlParams.get('variable') || '{{ variable }}';
+        fetch(`/mediciones/api/tablero-semanal/?estacion=${estId}&variable=${varId}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    if (tableroSemanalChartInstance) {
+                        tableroSemanalChartInstance.data.labels = data.dias || ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+                        tableroSemanalChartInstance.data.datasets[0].data = data.semana_actual;
+                        tableroSemanalChartInstance.data.datasets[1].data = data.semana_anterior;
+                        tableroSemanalChartInstance.data.datasets[2].data = data.semana_anterior;
+                        tableroSemanalChartInstance.update('active');
+
+                        const elVariacion = document.getElementById('tableroSemanalVariacion');
+                        if (elVariacion && data.porcentaje_variacion !== undefined) {
+                            elVariacion.innerText = `${data.signo_variacion || '+'}${data.porcentaje_variacion}%`;
+                            elVariacion.style.color = data.color_variacion || '#4ade80';
+                        }
+                        const elTextoVar = document.getElementById('tableroSemanalTextoVariacion');
+                        if (elTextoVar && data.tipo_variacion) {
+                            elTextoVar.innerText = `de ${data.tipo_variacion} esta semana`;
+                        }
+                    } else {
+                        renderTableroSemanal(data);
+                    }
+                }
+            })
+            .catch(e => console.log('Error recargando tablero semanal en vivo:', e));
+    };
+
+    // 4. Renderizado inmediato con los datos provistos en el HTML
+    const initialDataEl = document.getElementById('initialChartData');
+    if (initialDataEl && initialDataEl.textContent.trim()) {
+        try {
+            const initialData = JSON.parse(initialDataEl.textContent);
+            renderMainChart(initialData);
+        } catch(err) {
+            console.error('Error cargando datos embebidos:', err);
+        }
+    }
+
+    const initialTableroEl = document.getElementById('initialTableroData');
+    if (initialTableroEl && initialTableroEl.textContent.trim()) {
+        try {
+            const initialTablero = JSON.parse(initialTableroEl.textContent);
+            renderTableroSemanal(initialTablero);
+        } catch(err) {
+            console.error('Error cargando datos del tablero semanal:', err);
+        }
+    }
+
+    // 5. Botón de descarga de gráfica en formato PNG (Requisito 9)
+    const btnDescargar = document.getElementById('btnDownloadChart');
+    if (btnDescargar) {
+        btnDescargar.addEventListener('click', function() {
+            if (chartInstance) {
+                const urlParams = new URLSearchParams(window.location.search);
+                const variable = urlParams.get('variable') || '{{ variable }}';
+                const periodo = urlParams.get('periodo') || '{{ periodo }}';
+                const imageLink = document.createElement('a');
+                imageLink.download = `CORPONOR_grafica_${variable}_${periodo}.png`;
+                imageLink.href = chartInstance.toBase64Image();
+                imageLink.click();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

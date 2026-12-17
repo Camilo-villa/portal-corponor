@@ -1,0 +1,10 @@
+Django>=5.1,<6.2
+psycopg>=3.2.0
+psycopg-binary>=3.2.0
+pandas>=2.2.0
+numpy>=1.26.0
+python-dotenv>=1.0.1
+paho-mqtt>=2.1.0
+APScheduler>=3.10.4
+gunicorn>=22.0.0
+whitenoise>=6.6.0

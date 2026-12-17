@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio y Mapa - Tablero Principal CORPONOR{% endblock %}
+
+{% block content %}
+<!-- Encabezado Principal del Tablero -->
+<div class="mb-3">
+    <small class="text-primary fw-bold text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">Panel de Control y Vigilancia</small>
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: var(--corponor-blue-dark);">MONITOREO HIDROMETEOROLÓGICO</h2>
+            <p class="text-muted mb-0">Comportamiento en tiempo real y cartografía interactiva de la Cuenca del Río Pamplonita.</p>
+        </div>
+        <div class="text-end d-none d-md-block">
+            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill shadow-sm">
+               
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- FILA DE TARJETAS DE RESUMEN Y ESTADO OPERATIVO                 -->
+<!-- ============================================================== -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card d-flex align-items-center gap-3">
+            <div class="metric-icon-box metric-icon-green">
+                <i class="fa-solid fa-tower-broadcast"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">{{ estaciones_disponibles }} de {{ total_estaciones }}</h4>
+                <small class="text-muted">Estaciones en línea</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card d-flex align-items-center gap-3">
+            <div class="metric-icon-box metric-icon-red">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0 text-danger">{{ total_anomalias }}</h4>
+                <small class="text-muted">Anomalías últimas 24h</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="metric-card d-flex align-items-center gap-3">
+            <div class="metric-icon-box metric-icon-purple">
+                <i class="fa-regular fa-clock"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">10 Min</h4>
+                <small class="text-muted">Ciclos exactos de reloj</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a href="/mediciones/tiempo-real/" class="metric-card d-flex align-items-center justify-content-between text-decoration-none h-100 bg-white" style="border: 2px solid #bae6fd;">
+            <div>
+                <span class="d-block fw-bold text-primary mb-1">Ver Tiempo Real</span>
+                <small class="text-muted">Registros y sensores</small>
+            </div>
+            <div class="btn btn-sm btn-primary rounded-circle" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- CARD PRINCIPAL: MAPA GEOGRÁFICO DE LA CUENCA DEL RÍO PAMPLONITA -->
+<!-- ============================================================== -->
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">Red de estaciones de monitoreo</h5>
+            <small class="text-muted">Cuenca del Río Pamplonita · Norte de Santander, Colombia</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2 rounded-pill fw-semibold">
+                <i class="fa-solid fa-map-location-dot me-1"></i> Cartografía en Vivo
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-0 position-relative">
+        <div id="map" class="map-container" style="min-height: 480px;"></div>
+
+        <!-- Panel Flotante de Control de Capas -->
+        <div class="map-layer-control-panel" style="min-width: 215px;">
+            <div class="d-flex align-items-center gap-2 mb-2 pb-1 border-bottom">
+                <i class="fa-solid fa-map text-primary"></i>
+                <span class="fw-bold text-dark" style="font-size: 0.85rem;">Mapa Base</span>
+            </div>
+            <div class="mb-2">
+                <select id="selectMapaBase" class="form-select form-select-sm" style="font-size: 0.78rem;">
+                    <option value="google_map" selected>Google Maps (Estándar)</option>
+                    <option value="google_terrain">Google Terreno (Relieve)</option>
+                    <option value="google_satellite">Google Satelital (Híbrido)</option>
+                    <option value="esri_topo">Esri Topográfico</option>
+                </select>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2 pb-1 border-bottom">
+                <i class="fa-solid fa-layer-group text-primary"></i>
+                <span class="fw-bold text-dark" style="font-size: 0.85rem;">Capas del mapa</span>
+            </div>
+            <div class="form-check form-switch mb-1" style="font-size: 0.8rem;">
+                <input class="form-check-input" type="checkbox" id="layerRios" checked>
+                <label class="form-check-label fw-semibold text-secondary" for="layerRios">Ríos principales</label>
+            </div>
+            <div class="form-check form-switch mb-1" style="font-size: 0.8rem;">
+                <input class="form-check-input" type="checkbox" id="layerCuenca" checked>
+                <label class="form-check-label fw-semibold text-secondary" for="layerCuenca">Subzona hidrográfica</label>
+            </div>
+            <div class="form-check form-switch mb-1" style="font-size: 0.8rem;">
+                <input class="form-check-input" type="checkbox" id="layerMunicipios" checked>
+                <label class="form-check-label fw-semibold text-secondary" for="layerMunicipios">Municipios</label>
+            </div>
+            <div class="form-check form-switch" style="font-size: 0.8rem;">
+                <input class="form-check-input" type="checkbox" id="layerLimite" checked>
+                <label class="form-check-label fw-semibold text-secondary" for="layerLimite">Límite Norte de Santander</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-footer bg-white border-top py-2 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3" style="font-size: 0.8rem;">
+            <span><span class="badge bg-success rounded-circle p-1 me-1"> </span> Estación activa</span>
+            <span><span style="display:inline-block; width: 16px; height: 3px; background: #0284c7; vertical-align: middle;" class="me-1"></span> Río principal</span>
+            <span><span style="display:inline-block; width: 14px; height: 10px; border: 1px dashed #64748b; background: rgba(100,116,139,0.1); vertical-align: middle;" class="me-1"></span> Cuenca</span>
+        </div>
+        <div>
+            <small class="text-muted"><i class="fa-solid fa-circle-check text-success me-1"></i>Cartografía activa: Google Maps & Esri (Sin bloqueos)</small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ==============================================================
+    // INICIALIZACIÓN DEL MAPA LEAFLET
+    // ==============================================================
+    const map = L.map('map', {
+        center: [7.53, -72.63],
+        zoom: 11,
+        zoomControl: true
+    });
+
+    const baseMaps = {
+        google_map: L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            maxZoom: 20,
+            subdomains: ['0', '1', '2', '3'],
+            attribution: '&copy; Google Maps'
+        }),
+        google_terrain: L.tileLayer('https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
+            maxZoom: 20,
+            subdomains: ['0', '1', '2', '3'],
+            attribution: '&copy; Google Maps'
+        }),
+        google_satellite: L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            maxZoom: 20,
+            subdomains: ['0', '1', '2', '3'],
+            attribution: '&copy; Google Maps'
+        }),
+        esri_topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri &mdash; Topográfico'
+        })
+    };
+
+    let currentBaseLayer = baseMaps.google_map.addTo(map);
+
+    const selectBase = document.getElementById('selectMapaBase');
+    if (selectBase) {
+        selectBase.addEventListener('change', function(e) {
+            const selected = e.target.value;
+            if (baseMaps[selected]) {
+                map.removeLayer(currentBaseLayer);
+                currentBaseLayer = baseMaps[selected].addTo(map);
+            }
+        });
+    }
+
+    const riosGroup = L.layerGroup().addTo(map);
+    const cuencaGroup = L.layerGroup().addTo(map);
+    const municipiosGroup = L.layerGroup().addTo(map);
+    const limiteGroup = L.layerGroup().addTo(map);
+    const estacionesGroup = L.layerGroup().addTo(map);
+
+    fetch('/estaciones/api/capas/limite/')
+        .then(r => r.json())
+        .then(data => {
+            L.geoJSON(data, {
+                style: { color: '#94a3b8', weight: 1.5, dashArray: '4, 4', fillColor: '#f1f5f9', fillOpacity: 0.05 }
+            }).addTo(limiteGroup);
+        }).catch(e => console.log('Capa límite omitida:', e));
+
+    fetch('/estaciones/api/capas/cuenca/')
+        .then(r => r.json())
+        .then(data => {
+            L.geoJSON(data, {
+                style: { color: '#0284c7', weight: 2, dashArray: '5, 5', fillColor: '#38bdf8', fillOpacity: 0.08 }
+            }).addTo(cuencaGroup);
+        }).catch(e => console.log('Capa cuenca omitida:', e));
+
+    fetch('/estaciones/api/capas/municipios/')
+        .then(r => r.json())
+        .then(data => {
+            L.geoJSON(data, {
+                style: { color: '#cbd5e1', weight: 1, fillOpacity: 0 },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties && feature.properties.nombre) {
+                        layer.bindTooltip(feature.properties.nombre, {permanent: false, direction: 'center', className: 'text-muted small'});
+                    }
+                }
+            }).addTo(municipiosGroup);
+        }).catch(e => console.log('Capa municipios omitida:', e));
+
+    fetch('/estaciones/api/capas/rios/')
+        .then(r => r.json())
+        .then(data => {
+            L.geoJSON(data, {
+                style: function(feature) {
+                    const esPrincipal = feature.properties.tipo === 'Río Principal';
+                    return { color: '#0284c7', weight: esPrincipal ? 3.5 : 1.8, opacity: 0.85 };
+                },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties && feature.properties.nombre) {
+                        layer.bindTooltip(feature.properties.nombre, {sticky: true});
+                    }
+                }
+            }).addTo(riosGroup);
+        }).catch(e => console.log('Capa ríos omitida:', e));
+
+    fetch('/estaciones/api/geojson/')
+        .then(r => r.json())
+        .then(geojson => {
+            L.geoJSON(geojson, {
+                pointToLayer: function(feature, latlng) {
+                    const colorClase = feature.properties.color === 'success' ? '#10b981' : '#ef4444';
+                    const customIcon = L.divIcon({
+                        className: 'custom-station-marker',
+                        html: `
+                            <div style="background-color: ${colorClase}; width: 34px; height: 34px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 14px;">
+                                <i class="fa-solid fa-tower-broadcast"></i>
+                            </div>
+                        `,
+                        iconSize: [34, 34],
+                        iconAnchor: [17, 17],
+                        popupAnchor: [0, -18]
+                    });
+                    return L.marker(latlng, {icon: customIcon});
+                },
+                onEachFeature: function(feature, layer) {
+                    const p = feature.properties;
+                    const badgeClase = p.estado_al_dia ? 'bg-success' : 'bg-warning text-dark';
+                    const popupContent = `
+                        <div style="min-width: 220px; font-family: sans-serif;">
+                            <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 8px;">
+                                <span class="badge ${badgeClase} float-end" style="font-size: 10px;">${p.estado_texto}</span>
+                                <h6 style="font-weight: 700; margin: 0; color: #003366;">${p.nombre_estacion}</h6>
+                                <small style="color: #64748b;">${p.tipo_estacion} · ${p.municipio}</small>
+                            </div>
+                            <div style="font-size: 12px; line-height: 1.5; color: #334155;">
+                                <div><strong>Coordenadas:</strong> ${p.latitud ? p.latitud.toFixed(4) : 'N/D'}, ${p.longitud ? p.longitud.toFixed(4) : 'N/D'}</div>
+                                <div><strong>En línea desde:</strong> ${p.fecha_en_linea}</div>
+                                <div><strong>Último registro:</strong> ${p.ultimo_dato}</div>
+                                ${p.nivel_m !== undefined ? `<div style="margin-top: 4px; padding: 4px 6px; background: #f0f7fc; border-radius: 4px;">
+                                    <strong>Nivel:</strong> ${p.nivel_m} m | <strong>Temp:</strong> ${p.temperatura_c} °C
+                                </div>` : ''}
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <a href="${p.url_detalle}" class="btn btn-primary btn-sm w-100" style="font-size: 11px; font-weight: 600;">
+                                    Ver Panel de Estación <i class="fa-solid fa-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    layer.bindPopup(popupContent);
+                }
+            }).addTo(estacionesGroup);
+        }).catch(e => console.log('Error cargando estaciones:', e));
+
+    document.getElementById('layerRios').addEventListener('change', function(e) {
+        if (e.target.checked) map.addLayer(riosGroup);
+        else map.removeLayer(riosGroup);
+    });
+
+    document.getElementById('layerCuenca').addEventListener('change', function(e) {
+        if (e.target.checked) map.addLayer(cuencaGroup);
+        else map.removeLayer(cuencaGroup);
+    });
+
+    document.getElementById('layerMunicipios').addEventListener('change', function(e) {
+        if (e.target.checked) map.addLayer(municipiosGroup);
+        else map.removeLayer(municipiosGroup);
+    });
+
+    document.getElementById('layerLimite').addEventListener('change', function(e) {
+        if (e.target.checked) map.addLayer(limiteGroup);
+        else map.removeLayer(limiteGroup);
+    });
+});
+</script>
+{% endblock %}

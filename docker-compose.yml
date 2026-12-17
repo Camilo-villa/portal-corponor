@@ -1,0 +1,66 @@
+# ==============================================================
+# Docker Compose para Portal Hidrometeorologico CORPONOR
+# Compatible con Raspberry Pi (ARM64 / ARMv7) y servidores Linux/Windows
+#
+
+services:
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: corponor_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "corponor"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+      TZ: "America/Bogota"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      # Solo accesible desde la propia Raspberry (no desde la red)
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corponor"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Aplicacion Web Django + Gunicorn + Motor de Simulacion y Alertas
+  web:
+    build: .
+    container_name: corponor_portal
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_ENGINE=django.db.backends.postgresql
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=corponor
+      - DB_USER=postgres
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DEBUG=False
+      # El punto inicial acepta el dominio y todos sus subdominios (www incluido), y cualquier IP de red local
+      - ALLOWED_HOSTS=192.168.101.12,localhost,127.0.0.1,.pmhcorponor.online,*
+      - CSRF_TRUSTED_ORIGINS=http://192.168.101.12:8000,http://192.168.101.12,http://localhost:8000,http://127.0.0.1:8000,http://*.local:8000,https://pmhcorponor.online,http://pmhcorponor.online,https://*.pmhcorponor.online,http://*.pmhcorponor.online
+      - TIME_ZONE=America/Bogota
+      - EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+      - EMAIL_HOST=smtp.gmail.com
+      - EMAIL_PORT=587
+      - EMAIL_USE_TLS=True
+      - EMAIL_HOST_USER=${EMAIL_HOST_USER}
+      - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
+      - DEFAULT_FROM_EMAIL=CORPONOR Alertas de Emergencia <${EMAIL_HOST_USER}>
+      - PORTAL_BASE_URL=https://pmhcorponor.online
+      - CRON_SECRET_TOKEN=${CRON_SECRET_TOKEN}
+    volumes:
+      - static_volume:/app/staticfiles
+
+volumes:
+  postgres_data:
+    name: corponor_postgres_data
+  static_volume:
+    name: corponor_static_volume

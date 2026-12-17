@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Estación {{ estacion.nombre_estacion }} - CORPONOR{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Inicio y Mapa</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ estacion.nombre_estacion }}</li>
+                </ol>
+            </nav>
+            <h2 class="fw-bold mb-1" style="color: var(--corponor-blue-dark);">Estación {{ estacion.nombre_estacion }}</h2>
+            <p class="text-muted mb-0">Detalle técnico, coordenadas geográficas y últimas mediciones.</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="/mediciones/tiempo-real/?estacion={{ estacion.id_estacion }}" class="btn btn-outline-primary btn-sm">
+                <i class="fa-solid fa-tower-broadcast me-1"></i> Tiempo Real
+            </a>
+            <a href="/mediciones/historial/?estacion={{ estacion.id_estacion }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-chart-line me-1"></i> Historial y Gráficas
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Tarjeta de Metadatos de la Estación -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 p-4 bg-white">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <small class="text-muted d-block">Municipio</small>
+            <span class="fw-bold fs-6 text-dark">{{ estacion.municipio|default:"No especificado" }}</span>
+        </div>
+        <div class="col-md-3">
+            <small class="text-muted d-block">Tipo de Estación</small>
+            <span class="fw-bold fs-6 text-dark">{{ estacion.tipo_estacion|default:"Hidrometeorológica" }}</span>
+        </div>
+        <div class="col-md-3">
+            <small class="text-muted d-block">Coordenadas</small>
+            <span class="fw-bold fs-6 text-dark">{{ estacion.latitud|default:"N/D" }} N, {{ estacion.longitud|default:"N/D" }} W</span>
+        </div>
+        <div class="col-md-3">
+            <small class="text-muted d-block">En línea desde</small>
+            <span class="fw-bold fs-6 text-dark">{{ estacion.fecha_en_linea|date:"d/m/Y"|default:"Histórico activo" }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Últimos Valores Registrados -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="variable-card h-100">
+            <span class="var-title">Nivel del agua</span>
+            <div class="var-value {% if ultima_medicion.estado_nivel == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {{ ultima_medicion.nivel_m|floatformat:2|default:"---" }} <span class="var-unit">m</span>
+            </div>
+            <small class="text-muted">Estado: {{ ultima_medicion.estado_nivel|default:"Sin datos" }}</small>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="variable-card h-100">
+            <span class="var-title">Caudal</span>
+            <div class="var-value">
+                {{ ultima_medicion.caudal_ls|floatformat:0|default:"---" }} <span class="var-unit">l/s</span>
+            </div>
+            <small class="text-muted">Derivado de nivel</small>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="variable-card h-100">
+            <span class="var-title">Temperatura</span>
+            <div class="var-value {% if ultima_medicion.estado_temperatura == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {{ ultima_medicion.temperatura_c|floatformat:1|default:"---" }} <span class="var-unit">°C</span>
+            </div>
+            <small class="text-muted">Estado: {{ ultima_medicion.estado_temperatura|default:"Sin datos" }}</small>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="variable-card h-100">
+            <span class="var-title">Precipitación (10 min)</span>
+            <div class="var-value {% if ultima_medicion.estado_precipitacion == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {{ ultima_medicion.precipitacion_mm|floatformat:1|default:"---" }} <span class="var-unit">mm</span>
+            </div>
+            <small class="text-muted">Estado: {{ ultima_medicion.estado_precipitacion|default:"Sin datos" }}</small>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla Registros de Hoy -->
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">Registros de Hoy (12:01 AM - Ahora)</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-corponor table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Hora</th>
+                    <th>Nivel (m)</th>
+                    <th>Caudal (l/s)</th>
+                    <th>Temperatura (°C)</th>
+                    <th>Precipitación (mm)</th>
+                    <th>Humedad (%)</th>
+                    <th>Calidad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in registros_hoy|slice:":20" %}
+                <tr>
+                    <td class="fw-bold">{{ m.fecha_hora|date:"h:i a" }}</td>
+                    <td class="{% if m.estado_nivel == 'Sospechoso' %}valor-sospechoso{% endif %}">{{ m.nivel_m|default:"---" }}</td>
+                    <td>{{ m.caudal_ls|default:"---" }}</td>
+                    <td class="{% if m.estado_temperatura == 'Sospechoso' %}valor-sospechoso{% endif %}">{{ m.temperatura_c|default:"---" }}</td>
+                    <td class="{% if m.estado_precipitacion == 'Sospechoso' %}valor-sospechoso{% endif %}">{{ m.precipitacion_mm|default:"---" }}</td>
+                    <td class="{% if m.estado_humedad == 'Sospechoso' %}valor-sospechoso{% endif %}">{{ m.humedad_pct|default:"---" }}</td>
+                    <td>
+                        <span class="badge {% if m.estado_general == 'Válido' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill px-2 py-1">
+                            {{ m.estado_general }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No se registran datos hoy para esta estación.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,379 @@
+{% extends 'base.html' %}
+
+{% block title %}Datos en Tiempo Real - {{ estacion.nombre_estacion|default:"Estación" }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <small class="text-primary fw-bold text-uppercase" style="font-size: 0.75rem;">DATOS EN TIEMPO REAL</small>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: var(--corponor-blue-dark);">Estación {{ estacion.nombre_estacion }}</h2>
+            <p class="text-muted mb-0">Información general, últimos registros y estado de recepción.</p>
+        </div>
+
+        <!-- Selector de Estación (Mockup 2) -->
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Estación seleccionada:</span>
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle fw-bold px-3 py-2 bg-white" type="button" data-bs-toggle="dropdown">
+                    <i class="fa-solid fa-tower-broadcast me-1 text-primary"></i> {{ estacion.nombre_estacion }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    {% for est in estaciones %}
+                    <li>
+                        <a class="dropdown-item {% if est.id_estacion == estacion.id_estacion %}active{% endif %}" href="?estacion={{ est.id_estacion }}">
+                            {{ est.nombre_estacion }} ({{ est.municipio }})
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ficha de Encabezado de la Estación -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="metric-icon-box metric-icon-blue" style="width: 52px; height: 52px; font-size: 1.5rem;">
+                <i class="fa-solid fa-tower-broadcast"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">{{ estacion.nombre_estacion }}</h4>
+                <span class="text-muted" style="font-size: 0.88rem;">{{ estacion.tipo_estacion|default:"Hidrometeorológica" }} · Municipio de {{ estacion.municipio }}</span>
+            </div>
+        </div>
+
+        <div class="text-end">
+            <small class="text-muted d-block" style="font-size: 0.75rem;">Último dato recibido</small>
+            <span class="fw-bold text-dark" style="font-size: 0.95rem;">
+                {% if ultima_medicion %}
+                    Hoy, {{ ultima_medicion.fecha_hora|date:"h:i a" }}
+                {% else %}
+                    Sin datos registrados
+                {% endif %}
+            </span>
+            <div class="mt-1">
+                <span class="badge {% if estado_actualizacion.al_dia %}bg-success-subtle text-success border border-success{% else %}bg-warning-subtle text-warning-emphasis border border-warning{% endif %} px-2 py-1 rounded-pill" style="font-size: 0.72rem;">
+                    {{ estado_actualizacion.estado }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tarjetas Individuales por Variable (Requisito 7 & Mockup 2) -->
+<div class="row g-3 mb-4">
+    <!-- Nivel del agua -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="variable-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-droplet text-primary"></i>
+                    <span class="var-title">Nivel del agua</span>
+                </div>
+                {% if ultima_medicion %}
+                    {% if ultima_medicion.estado_nivel == 'Válido' %}
+                        <span class="badge-calidad-valido"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Válido</span>
+                    {% elif ultima_medicion.estado_nivel == 'Sospechoso' %}
+                        <span class="badge-calidad-sospechoso"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Sospechoso</span>
+                    {% else %}
+                        <span class="badge-calidad-faltante">Faltante</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="var-value {% if ultima_medicion.estado_nivel == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {% if ultima_medicion and ultima_medicion.nivel_m is not None %}
+                    {{ ultima_medicion.nivel_m|floatformat:2 }} <span class="var-unit">m</span>
+                {% else %}
+                    <span class="valor-faltante">---</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">
+                <span>Nivel del cauce</span>
+                <span>{{ ultima_medicion.fecha_hora|date:"h:i a"|default:"--:--" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Caudal -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="variable-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-water text-info"></i>
+                    <span class="var-title">Caudal</span>
+                </div>
+                {% if ultima_medicion %}
+                    {% if ultima_medicion.estado_nivel == 'Válido' %}
+                        <span class="badge-calidad-valido"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Válido</span>
+                    {% elif ultima_medicion.estado_nivel == 'Sospechoso' %}
+                        <span class="badge-calidad-sospechoso"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Sospechoso</span>
+                    {% else %}
+                        <span class="badge-calidad-faltante">Faltante</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="var-value {% if ultima_medicion.estado_nivel == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {% if ultima_medicion and ultima_medicion.caudal_ls is not None %}
+                    {{ ultima_medicion.caudal_ls|floatformat:0 }} <span class="var-unit">l/s</span>
+                {% else %}
+                    <span class="valor-faltante">---</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">
+                <span>Derivado de nivel</span>
+                <span>{{ ultima_medicion.fecha_hora|date:"h:i a"|default:"--:--" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Temperatura -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="variable-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-temperature-half text-warning"></i>
+                    <span class="var-title">Temperatura</span>
+                </div>
+                {% if ultima_medicion %}
+                    {% if ultima_medicion.estado_temperatura == 'Válido' %}
+                        <span class="badge-calidad-valido"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Válido</span>
+                    {% elif ultima_medicion.estado_temperatura == 'Sospechoso' %}
+                        <span class="badge-calidad-sospechoso"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Sospechoso</span>
+                    {% else %}
+                        <span class="badge-calidad-faltante">Faltante</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="var-value {% if ultima_medicion.estado_temperatura == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {% if ultima_medicion and ultima_medicion.temperatura_c is not None %}
+                    {{ ultima_medicion.temperatura_c|floatformat:1 }} <span class="var-unit">°C</span>
+                {% else %}
+                    <span class="valor-faltante">---</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">
+                <span>Aire ambiente</span>
+                <span>{{ ultima_medicion.fecha_hora|date:"h:i a"|default:"--:--" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Precipitación -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="variable-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-cloud-showers-heavy text-primary"></i>
+                    <span class="var-title">Precipitación</span>
+                </div>
+                {% if ultima_medicion %}
+                    {% if ultima_medicion.estado_precipitacion == 'Válido' %}
+                        <span class="badge-calidad-valido"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Válido</span>
+                    {% elif ultima_medicion.estado_precipitacion == 'Sospechoso' %}
+                        <span class="badge-calidad-sospechoso"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Sospechoso</span>
+                    {% else %}
+                        <span class="badge-calidad-faltante">Faltante</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="var-value {% if ultima_medicion.estado_precipitacion == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {% if ultima_medicion and ultima_medicion.precipitacion_mm is not None %}
+                    {{ ultima_medicion.precipitacion_mm|floatformat:1 }} <span class="var-unit">mm</span>
+                {% else %}
+                    <span class="valor-faltante">---</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">
+                <span>Por cada 10 minutos</span>
+                <span>{{ ultima_medicion.fecha_hora|date:"h:i a"|default:"--:--" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Humedad Relativa -->
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="variable-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-smog text-info"></i>
+                    <span class="var-title">Humedad relativa</span>
+                </div>
+                {% if ultima_medicion %}
+                    {% if ultima_medicion.estado_humedad == 'Válido' %}
+                        <span class="badge-calidad-valido"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Válido</span>
+                    {% elif ultima_medicion.estado_humedad == 'Sospechoso' %}
+                        <span class="badge-calidad-sospechoso"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Sospechoso</span>
+                    {% else %}
+                        <span class="badge-calidad-faltante">Faltante</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="var-value {% if ultima_medicion.estado_humedad == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                {% if ultima_medicion and ultima_medicion.humedad_pct is not None %}
+                    {{ ultima_medicion.humedad_pct|floatformat:0 }} <span class="var-unit">%</span>
+                {% else %}
+                    <span class="valor-faltante">---</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">
+                <span>Higrómetro</span>
+                <span>{{ ultima_medicion.fecha_hora|date:"h:i a"|default:"--:--" }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de Registros del Día (Requisito 8 & Mockup 2) -->
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold mb-0" style="color: var(--corponor-blue-dark);">Registros de hoy</h5>
+            <small class="text-muted">Desde las 12:01 a. m. · Hora local de Colombia (UTC-5)</small>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success-subtle text-success border border-success px-2 py-1" style="font-size: 0.75rem;">
+                <i class="fa-solid fa-arrows-rotate fa-spin me-1"></i> En vivo (Cada 10 min)
+            </span>
+            <a href="/mediciones/historial/?estacion={{ estacion.id_estacion }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-chart-line me-1"></i> Ver Historial y Gráficas
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-corponor table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Nivel (m)</th>
+                    <th>Caudal (l/s)</th>
+                    <th>Temperatura (°C)</th>
+                    <th>Precipitación (mm)</th>
+                    <th>Humedad (%)</th>
+                    <th>Calidad General</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in registros_page %}
+                <tr>
+                    <td class="text-secondary">{{ m.fecha_hora|date:"d M Y" }}</td>
+                    <td class="fw-bold text-dark">{{ m.fecha_hora|date:"h:i a" }}</td>
+                    
+                    <!-- Nivel -->
+                    <td class="{% if m.estado_nivel == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                        {% if m.nivel_m is not None %}
+                            {{ m.nivel_m|floatformat:2 }}
+                            {% if m.estado_nivel == 'Sospechoso' %}<i class="fa-solid fa-triangle-exclamation ms-1" title="Dato sospechoso"></i>{% endif %}
+                        {% else %}
+                            <span class="valor-faltante">---</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Caudal -->
+                    <td class="{% if m.estado_nivel == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                        {% if m.caudal_ls is not None %}
+                            {{ m.caudal_ls|floatformat:0 }}
+                        {% else %}
+                            <span class="valor-faltante">---</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Temperatura -->
+                    <td class="{% if m.estado_temperatura == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                        {% if m.temperatura_c is not None %}
+                            {{ m.temperatura_c|floatformat:1 }}
+                            {% if m.estado_temperatura == 'Sospechoso' %}<i class="fa-solid fa-triangle-exclamation ms-1" title="Dato sospechoso"></i>{% endif %}
+                        {% else %}
+                            <span class="valor-faltante">---</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Precipitación -->
+                    <td class="{% if m.estado_precipitacion == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                        {% if m.precipitacion_mm is not None %}
+                            {{ m.precipitacion_mm|floatformat:1 }}
+                            {% if m.estado_precipitacion == 'Sospechoso' %}<i class="fa-solid fa-triangle-exclamation ms-1" title="Dato sospechoso"></i>{% endif %}
+                        {% else %}
+                            <span class="valor-faltante">---</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Humedad -->
+                    <td class="{% if m.estado_humedad == 'Sospechoso' %}valor-sospechoso{% endif %}">
+                        {% if m.humedad_pct is not None %}
+                            {{ m.humedad_pct|floatformat:0 }}
+                            {% if m.estado_humedad == 'Sospechoso' %}<i class="fa-solid fa-triangle-exclamation ms-1" title="Dato sospechoso"></i>{% endif %}
+                        {% else %}
+                            <span class="valor-faltante">---</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Estado Calidad Badge -->
+                    <td>
+                        {% if m.estado_general == 'Válido' %}
+                            <span class="badge-calidad-valido"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Válido</span>
+                        {% elif m.estado_general == 'Inválido' %}
+                            <span class="badge bg-danger text-white fw-bold" style="font-size: 0.72rem; padding: 4px 8px; border-radius: 4px;">INVÁLIDO</span>
+                        {% elif m.estado_general == 'Sospechoso' %}
+                            <span class="badge-calidad-sospechoso"><i class="fa-solid fa-circle" style="font-size: 6px;"></i> Sospechoso</span>
+                        {% else %}
+                            <span class="badge-calidad-faltante">Faltante</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        No hay registros disponibles para el día de hoy desde las 12:01 a. m.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Footer de Paginación -->
+    <div class="card-footer bg-white border-top py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <small class="text-muted">
+            Mostrando {{ registros_page.start_index|default:0 }} a {{ registros_page.end_index|default:0 }} de {{ total_registros_hoy }} registros
+        </small>
+
+        {% if registros_page.has_other_pages %}
+        <nav>
+            <ul class="pagination pagination-sm mb-0">
+                {% if registros_page.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?estacion={{ estacion.id_estacion }}&page={{ registros_page.previous_page_number }}">Anterior</a>
+                </li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link">{{ registros_page.number }} / {{ registros_page.paginator.num_pages }}</span>
+                </li>
+
+                {% if registros_page.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?estacion={{ estacion.id_estacion }}&page={{ registros_page.next_page_number }}">Siguiente</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

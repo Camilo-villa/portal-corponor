@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Centro de Descargas - CORPONOR{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <small class="text-primary fw-bold text-uppercase" style="font-size: 0.75rem;">CENTRO DE DESCARGAS</small>
+    <h2 class="fw-bold mb-1" style="color: var(--corponor-blue-dark);">Exportar información</h2>
+    <p class="text-muted mb-0">Prepare conjuntos de datos y recursos tabulares para análisis externo e interoperabilidad.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Columna Izquierda: Formulario de Selección y Descarga (Mockup 4) -->
+    <div class="col-12 col-lg-7">
+        <form action="/descargas/csv/" method="POST" class="d-flex flex-column gap-4" id="formDescarga">
+            {% csrf_token %}
+            
+            <!-- Paso 1: Selección de Información -->
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="badge bg-primary rounded-circle" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">1</span>
+                    <h6 class="fw-bold mb-0 text-dark">Seleccione la información</h6>
+                </div>
+                <p class="text-muted small mb-3">Defina la estación, variable y rango de tiempo que desea exportar.</p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Estación</label>
+                        <select name="estacion" class="form-select form-select-sm" id="descargaEstacion">
+                            <option value="todas">Todas las estaciones</option>
+                            {% for est in estaciones %}
+                            <option value="{{ est.id_estacion }}">{{ est.nombre_estacion }} ({{ est.municipio }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Variable</label>
+                        <select name="variable" class="form-select form-select-sm" id="descargaVariable">
+                            <option value="todas">Todas las variables</option>
+                            <option value="nivel_m">Nivel del agua (m)</option>
+                            <option value="caudal_ls">Caudal (l/s)</option>
+                            <option value="temperatura_c">Temperatura (°C)</option>
+                            <option value="precipitacion_mm">Precipitación (mm)</option>
+                            <option value="humedad_pct">Humedad relativa (%)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Fecha Inicial</label>
+                        <input type="date" name="fecha_inicio" id="descargaFechaInicio" class="form-control form-control-sm" value="{{ fecha_inicial_default }}" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small fw-semibold">Fecha Final</label>
+                        <input type="date" name="fecha_fin" id="descargaFechaFin" class="form-control form-control-sm" value="{{ fecha_final_default }}" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paso 2: Formato de Exportación y Datos de Usuario -->
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="badge bg-primary rounded-circle" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">2</span>
+                    <h6 class="fw-bold mb-0 text-dark">Formato de exportación y registro</h6>
+                </div>
+                <p class="text-muted small mb-3">El archivo conservará los valores originales y sus etiquetas de calidad.</p>
+
+                <!-- Tarjeta Formato CSV -->
+                <div class="p-3 mb-3 border rounded-3 bg-light d-flex align-items-center gap-3">
+                    <i class="fa-solid fa-file-csv fs-1 text-primary"></i>
+                    <div>
+                        <span class="d-block fw-bold text-dark">Archivo CSV</span>
+                        <small class="text-muted">Compatibilidad garantizada con Microsoft Excel, R, Python y herramientas SIG.</small>
+                    </div>
+                </div>
+
+                <!-- Resumen previo dinámico -->
+                <div class="row g-2 mb-3 p-2 bg-light rounded-2 text-center" style="font-size: 0.8rem;">
+                    <div class="col-4 border-end">
+                        <span class="text-muted d-block">Periodo</span>
+                        <strong id="previewPeriodo">Últimos 7 días</strong>
+                    </div>
+                    <div class="col-4 border-end">
+                        <span class="text-muted d-block">Formato</span>
+                        <strong>CSV (UTF-8 BOM)</strong>
+                    </div>
+                    <div class="col-4">
+                        <span class="text-muted d-block">Codificación</span>
+                        <strong>Excel Compatible</strong>
+                    </div>
+                </div>
+
+                <!-- Registro de Usuario al Descargar (Obligatorio para control estadístico) -->
+                <div class="border-top pt-3 mt-2 bg-white rounded-2">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-user-check text-primary"></i>
+                        <span class="text-primary fw-bold" style="font-size: 0.88rem;">Registro de control estadístico (Obligatorio):</span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Es indispensable ingresar su nombre y correo electrónico antes de habilitar la descarga oficial de datos.
+                    </p>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-semibold mb-1">Nombre completo <span class="text-danger">*</span></label>
+                            <input type="text" name="nombre_usuario" id="inputNombre" class="form-control form-control-sm" placeholder="Ej. Ing. Carlos Martínez" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-semibold mb-1">Correo electrónico <span class="text-danger">*</span></label>
+                            <input type="email" name="correo_usuario" id="inputCorreo" class="form-control form-control-sm" placeholder="usuario@entidad.gov.co" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón de Descarga Controlado -->
+                <button type="submit" id="btnDescargarCSV" class="btn btn-primary w-100 py-2 mt-4 fw-bold" disabled>
+                    <i class="fa-solid fa-cloud-arrow-down me-2"></i> Preparar y descargar CSV
+                </button>
+                <div class="text-center mt-2">
+                    <small class="text-muted" id="msgValidacion" style="font-size: 0.78rem;">
+                        <i class="fa-solid fa-lock text-warning me-1"></i> Ingrese su Nombre y Correo electrónico para habilitar la descarga.
+                    </small>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Columna Derecha: Tarjetas de Información de Archivo (Mockup 4) -->
+    <div class="col-12 col-lg-5 d-flex flex-column gap-4">
+        <!-- Contenido del Archivo -->
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="fa-solid fa-file-lines text-primary fs-5"></i>
+                <h6 class="fw-bold mb-0 text-dark">Contenido del archivo</h6>
+            </div>
+            <ul class="list-unstyled text-muted small mb-0 d-flex flex-column gap-2">
+                <li><i class="fa-solid fa-check text-success me-2"></i> <strong>Fecha y hora local (UTC-5)</strong> de cada medición.</li>
+                <li><i class="fa-solid fa-check text-success me-2"></i> <strong>Valores y unidades oficiales</strong> por cada parámetro registrado.</li>
+                <li><i class="fa-solid fa-check text-success me-2"></i> <strong>Estado de calidad</strong> de cada registro (Válido, Sospechoso, Faltante).</li>
+                <li><i class="fa-solid fa-check text-success me-2"></i> <strong>Motivo de sospecha</strong> detallado si se detectó una anomalía.</li>
+                <li><i class="fa-solid fa-check text-success me-2"></i> Metadatos de la estación hidrometeorológica y su municipio.</li>
+            </ul>
+        </div>
+
+        <!-- Datos Listos para Analizar -->
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <i class="fa-solid fa-circle-info text-info fs-5"></i>
+                <h6 class="fw-bold mb-0 text-dark">Datos listos para analizar</h6>
+            </div>
+            <p class="text-muted small mb-2">
+                Codificación <strong>UTF-8 con BOM (utf-8-sig)</strong> para evitar errores de tildes o caracteres especiales en Microsoft Excel configurado con regionalización de Colombia y América Latina.
+            </p>
+            <p class="text-muted small mb-0">
+                Los datos no se modifican ni se eliminan; los registros sospechosos conservan su magnitud para auditoría posterior.
+            </p>
+        </div>
+
+        <!-- Total de Descargas Realizadas -->
+        <div class="p-3 bg-white border rounded-3 text-center">
+            <small class="text-muted d-block">Total de descargas registradas en la plataforma</small>
+            <span class="fs-4 fw-bold text-primary">{{ total_descargas }}</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fInicio = document.getElementById('descargaFechaInicio');
+    const fFin = document.getElementById('descargaFechaFin');
+    const preview = document.getElementById('previewPeriodo');
+    const inputNombre = document.getElementById('inputNombre');
+    const inputCorreo = document.getElementById('inputCorreo');
+    const btnDescargar = document.getElementById('btnDescargarCSV');
+    const msgValidacion = document.getElementById('msgValidacion');
+    const selectEstacion = document.getElementById('descargaEstacion');
+
+    // Preseleccionar estación si viene en URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const estParam = urlParams.get('estacion');
+    if (estParam && selectEstacion) {
+        selectEstacion.value = estParam;
+    }
+
+    function actualizarPreview() {
+        if (fInicio && fFin && preview) {
+            preview.innerText = `${fInicio.value} al ${fFin.value}`;
+        }
+    }
+    if (fInicio && fFin) {
+        fInicio.addEventListener('change', actualizarPreview);
+        fFin.addEventListener('change', actualizarPreview);
+        actualizarPreview();
+    }
+
+    // Validación obligatoria de Nombre y Correo para habilitar botón
+    function validarFormularioUsuario() {
+        const nombreValido = inputNombre && inputNombre.value.trim().length >= 2;
+        const correoValido = inputCorreo && inputCorreo.value.includes('@') && inputCorreo.value.includes('.');
+
+        if (nombreValido && correoValido) {
+            btnDescargar.disabled = false;
+            msgValidacion.className = 'text-success fw-semibold';
+            msgValidacion.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Datos completos. Botón de descarga habilitado.';
+        } else {
+            btnDescargar.disabled = true;
+            msgValidacion.className = 'text-muted';
+            msgValidacion.innerHTML = '<i class="fa-solid fa-lock text-warning me-1"></i> Ingrese su Nombre y Correo electrónico para habilitar la descarga.';
+        }
+    }
+
+    if (inputNombre && inputCorreo) {
+        inputNombre.addEventListener('input', validarFormularioUsuario);
+        inputCorreo.addEventListener('input', validarFormularioUsuario);
+    }
+});
+</script>
+{% endblock %}

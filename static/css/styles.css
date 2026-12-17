@@ -1,0 +1,455 @@
+/* ==============================================================
+   PORTAL DE MONITOREO HIDROMETEOROLÓGICO CORPONOR - ESTILOS
+   Paleta Institucional: Gama de Azules CORPONOR y Verdes de Calidad
+   ============================================================== */
+
+:root {
+    --corponor-blue-dark: #003366;
+    --corponor-blue-primary: #0a4d8c;
+    --corponor-blue-accent: #0284c7;
+    --corponor-blue-light: #e0f2fe;
+    --corponor-blue-subtle: #f0f7fc;
+    --corponor-green-valid: #10b981;
+    --corponor-red-suspect: #ef4444;
+    --corponor-gray-missing: #94a3b8;
+    --corponor-border: #e2e8f0;
+    --corponor-text-main: #1e293b;
+    --corponor-text-muted: #64748b;
+    --sidebar-width: 260px;
+}
+
+body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f8fafc;
+    color: var(--corponor-text-main);
+    overflow-x: hidden;
+}
+
+/* --- SIDEBAR --- */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: #ffffff;
+    border-right: 1px solid var(--corponor-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 1030;
+    transition: all 0.3s ease;
+}
+
+.sidebar-header {
+    padding: 1.25rem 1.25rem 1rem 1.25rem;
+    border-bottom: 1px solid var(--corponor-border);
+}
+
+.sidebar-brand {
+    display: flex;
+    text-decoration: none;
+    color: var(--corponor-blue-dark);
+}
+
+.sidebar-brand img {
+    height: 42px;
+    max-width: 100%;
+    object-fit: contain;
+    transition: transform 0.2s ease;
+}
+
+.sidebar-brand:hover img {
+    transform: scale(1.02);
+}
+
+.sidebar-brand h5 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--corponor-blue-dark);
+}
+
+.sidebar-brand small {
+    font-size: 0.72rem;
+    color: var(--corponor-text-muted);
+    display: block;
+    line-height: 1.1;
+}
+
+.sidebar-nav {
+    padding: 1rem 0.75rem;
+    flex-grow: 1;
+    overflow-y: auto;
+}
+
+.sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--corponor-text-muted);
+    margin-bottom: 0.35rem;
+    transition: all 0.2s ease;
+}
+
+.sidebar-nav .nav-link:hover {
+    color: var(--corponor-blue-primary);
+    background-color: var(--corponor-blue-subtle);
+}
+
+.sidebar-nav .nav-link.active {
+    color: var(--corponor-blue-primary);
+    background-color: #e0f2fe;
+    border-left: 4px solid var(--corponor-blue-primary);
+}
+
+.sidebar-footer {
+    padding: 1rem;
+    border-top: 1px solid var(--corponor-border);
+    background-color: #fafbfc;
+}
+
+.system-status-badge {
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.8rem;
+    color: #065f46;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* --- MAIN CONTENT LAYOUT --- */
+.main-wrapper {
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.top-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--corponor-border);
+    padding: 0.85rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.content-body {
+    padding: 2rem;
+    flex-grow: 1;
+}
+
+/* --- INDICADORES Y BADGES --- */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.status-pill.status-online {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #10b981;
+}
+
+.status-pill.status-warning {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #ef4444;
+}
+
+.pulse-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: #10b981;
+    display: inline-block;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: pulse-green 2s infinite;
+}
+
+.pulse-dot.dot-warning {
+    background-color: #ef4444;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-green {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+@keyframes pulse-red {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+/* --- BANNER DE AVISO INSTITUCIONAL --- */
+.disclaimer-banner {
+    background-color: #e0f2fe;
+    border-left: 4px solid var(--corponor-blue-primary);
+    color: var(--corponor-blue-dark);
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* --- TARJETAS DASHBOARD --- */
+.metric-card {
+    background: #ffffff;
+    border: 1px solid var(--corponor-border);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.metric-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.metric-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.metric-icon-blue { background-color: #e0f2fe; color: #0284c7; }
+.metric-icon-green { background-color: #ecfdf5; color: #10b981; }
+.metric-icon-red { background-color: #fef2f2; color: #ef4444; }
+.metric-icon-purple { background-color: #f5f3ff; color: #8b5cf6; }
+
+/* --- MAPA LEAFLET --- */
+.map-container {
+    height: 520px;
+    width: 100%;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--corponor-border);
+}
+
+.map-layer-control-panel {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--corponor-border);
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+
+.map-marker-pin {
+    width: 32px;
+    height: 32px;
+    border-radius: 50% 50% 50% 0;
+    background: var(--corponor-blue-primary);
+    position: absolute;
+    transform: rotate(-45deg);
+    left: 50%;
+    top: 50%;
+    margin: -16px 0 0 -16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+}
+
+.map-marker-pin i {
+    transform: rotate(45deg);
+    color: white;
+    font-size: 14px;
+}
+
+/* --- TABLAS Y CALIDAD --- */
+.table-corponor {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--corponor-border);
+}
+
+.table-corponor th {
+    background-color: #f8fafc;
+    color: var(--corponor-text-muted);
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--corponor-border);
+}
+
+.table-corponor td {
+    padding: 0.85rem 1.25rem;
+    vertical-align: middle;
+    font-size: 0.9rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.table-corponor tr:hover td {
+    background-color: var(--corponor-blue-subtle);
+}
+
+/* Etiquetas de calidad */
+.badge-calidad-valido {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background-color: #ecfdf5;
+    color: #065f46;
+}
+
+.badge-calidad-sospechoso {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background-color: #fef2f2;
+    color: #991b1b;
+}
+
+.badge-calidad-faltante {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background-color: #f1f5f9;
+    color: #64748b;
+}
+
+.valor-sospechoso {
+    color: #dc2626 !important;
+    font-weight: 700 !important;
+}
+
+.valor-faltante {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+/* Tarjetas individuales de variable */
+.variable-card {
+    background: #ffffff;
+    border: 1px solid var(--corponor-border);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+.variable-card .var-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--corponor-text-muted);
+}
+
+.variable-card .var-value {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--corponor-blue-dark);
+    line-height: 1.2;
+    margin: 0.4rem 0;
+}
+
+.variable-card .var-unit {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--corponor-text-muted);
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .sidebar {
+        margin-left: calc(-1 * var(--sidebar-width));
+    }
+    .sidebar.open {
+        margin-left: 0;
+    }
+    .main-wrapper {
+        margin-left: 0;
+    }
+}
+
+/* --- PIE DE PÁGINA INSTITUCIONAL CORPONOR --- */
+.institutional-footer {
+    background-color: #ffffff;
+    border-top: 1px solid var(--corponor-border);
+    margin-top: auto;
+    position: relative;
+    overflow: hidden;
+}
+
+.institutional-footer .footer-title {
+    color: #1e5288;
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.2px;
+}
+
+.institutional-footer .footer-line {
+    font-size: 0.84rem;
+    color: #1e293b;
+    line-height: 1.55;
+    margin-bottom: 0.2rem;
+}
+
+.institutional-footer .footer-link,
+.institutional-footer .footer-highlight {
+    color: #1e60aa;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.institutional-footer .footer-link:hover {
+    text-decoration: underline;
+    color: #0d47a1;
+}
+
+/* Onda decorativa en la esquina inferior izquierda */
+.institutional-footer .footer-wave-svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 48px;
+    width: auto;
+    max-width: 160px;
+    pointer-events: none;
+    z-index: 1;
+}

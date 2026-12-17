@@ -1,0 +1,112 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "R\u00edo Pamplonita",
+        "tipo": "R\u00edo Principal",
+        "cuenca": "Pamplonita"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -72.652,
+            7.37
+          ],
+          [
+            -72.648,
+            7.395
+          ],
+          [
+            -72.641,
+            7.437
+          ],
+          [
+            -72.638,
+            7.48
+          ],
+          [
+            -72.645,
+            7.55
+          ],
+          [
+            -72.648,
+            7.615
+          ],
+          [
+            -72.63,
+            7.69
+          ],
+          [
+            -72.605,
+            7.74
+          ],
+          [
+            -72.54,
+            7.82
+          ],
+          [
+            -72.505,
+            7.895
+          ],
+          [
+            -72.46,
+            8.05
+          ],
+          [
+            -72.41,
+            8.21
+          ],
+          [
+            -72.4,
+            8.35
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Quebrada La Cascajosa",
+        "tipo": "Afluente",
+        "cuenca": "Pamplonita"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -72.68,
+            7.45
+          ],
+          [
+            -72.641,
+            7.437
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Quebrada La Chiracoca",
+        "tipo": "Afluente",
+        "cuenca": "Pamplonita"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -72.69,
+            7.6
+          ],
+          [
+            -72.648,
+            7.615
+          ]
+        ]
+      }
+    }
+  ]
+}

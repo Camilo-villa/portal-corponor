@@ -1,0 +1,175 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Pamplona",
+        "depto": "Norte de Santander"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -72.68,
+              7.33
+            ],
+            [
+              -72.6,
+              7.33
+            ],
+            [
+              -72.6,
+              7.4
+            ],
+            [
+              -72.68,
+              7.4
+            ],
+            [
+              -72.68,
+              7.33
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Pamplonita (Los Naranjos)",
+        "depto": "Norte de Santander"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -72.68,
+              7.4
+            ],
+            [
+              -72.59,
+              7.4
+            ],
+            [
+              -72.59,
+              7.5
+            ],
+            [
+              -72.68,
+              7.5
+            ],
+            [
+              -72.68,
+              7.4
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Bochalema",
+        "depto": "Norte de Santander"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -72.7,
+              7.55
+            ],
+            [
+              -72.6,
+              7.55
+            ],
+            [
+              -72.6,
+              7.68
+            ],
+            [
+              -72.7,
+              7.68
+            ],
+            [
+              -72.7,
+              7.55
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Chin\u00e1cota",
+        "depto": "Norte de Santander"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -72.65,
+              7.65
+            ],
+            [
+              -72.55,
+              7.65
+            ],
+            [
+              -72.55,
+              7.78
+            ],
+            [
+              -72.65,
+              7.78
+            ],
+            [
+              -72.65,
+              7.65
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "C\u00facuta",
+        "depto": "Norte de Santander"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -72.58,
+              7.82
+            ],
+            [
+              -72.45,
+              7.82
+            ],
+            [
+              -72.45,
+              8.0
+            ],
+            [
+              -72.58,
+              8.0
+            ],
+            [
+              -72.58,
+              7.82
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
